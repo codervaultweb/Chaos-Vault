@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SENTINEL | X-721</title>
+<style>
+:root { --neon: #00ffff; --bg: #000; --red: #ff0000; --panel: rgba(10, 10, 10, 0.9); }
+body { margin: 0; background: var(--bg); color: var(--neon); font-family: 'Orbitron', sans-serif; overflow: hidden; }
+
+/* ---------- TERROR PROTOCOL ---------- */
+#alert { position: fixed; inset: 0; display: none; background: #000; color: var(--red); z-index: 10000; padding: 50px; flex-direction: column; border: 10px solid var(--red); align-items: center; justify-content: center; text-align: center; }
+.loading-bar { width: 400px; height: 10px; border: 1px solid var(--red); margin: 20px 0; }
+#progress { height: 100%; background: var(--red); width: 0%; }
+
+/* ---------- LOGIN INTERFACE ---------- */
+#login { position: fixed; inset: 0; display: none; background: #000; align-items: center; justify-content: center; z-index: 500; }
+.login-card { border: 1px solid var(--neon); padding: 40px; background: var(--panel); box-shadow: 0 0 30px var(--neon); text-align: center; width: 350px; }
+.input-group { position: relative; margin: 15px 0; }
+input { background: #111; border: 1px solid var(--neon); color: var(--neon); padding: 12px; width: 100%; box-sizing: border-box; font-family: 'Orbitron', sans-serif; outline: none; }
+.eye-btn { position: absolute; right: 10px; top: 12px; cursor: pointer; color: var(--neon); font-size: 18px; }
+
+/* ---------- VAULT HEADER & STORAGE ---------- */
+#vault { display: none; height: 100vh; padding: 40px; box-sizing: border-box; overflow-y: auto; }
+.storage-box { width: 100%; background: #111; height: 20px; border: 1px solid var(--neon); margin: 10px 0; position: relative; }
+#storageFill { height: 100%; background: var(--neon); width: 2%; transition: 0.5s; box-shadow: 0 0 10px var(--neon); }
+
+/* ---------- GRID SYSTEM (SQUARE BOXES) ---------- */
+.vaultGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; margin-top: 30px; }
+.bigSquare { aspect-ratio: 1 / 1; border: 2px solid var(--neon); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: 0.3s; background: rgba(0,255,255,0.05); border-radius: 5px; text-align: center; padding: 10px; overflow: hidden; }
+.bigSquare:hover { background: var(--neon); color: #000; box-shadow: 0 0 20px var(--neon); }
+
+/* ---------- FOLDER PAGE ---------- */
+#folderPage { display: none; position: fixed; inset: 0; background: #000; z-index: 600; padding: 40px; overflow-y: auto; }
+.del-btn { background: var(--red); color: #fff; border: none; cursor: pointer; padding: 5px; font-size: 10px; margin-top: 10px; width: 80%; }
+
+/* ---------- MEDIA READER ---------- */
+#reader { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 2000; padding: 40px; overflow-y: auto; text-align: center; }
+#readerContent { margin-top: 20px; max-width: 90%; margin-left: auto; margin-right: auto; }
+#readerContent img, #readerContent video { max-width: 100%; border: 1px solid var(--neon); }
+
+#codeArea { width: 100%; height: 60vh; background: #000; color: #0f0; border: 1px solid #333; font-family: monospace; }
+
+button { background: var(--neon); color: #000; border: none; padding: 10px 20px; cursor: pointer; font-family: 'Orbitron', sans-serif; font-weight: bold; margin: 5px; }
+button.red { background: var(--red); color: white; }
+
+/* ---------- CHAOS ---------- */
+#chaos { display: grid; grid-template-columns: repeat(6, 1fr); height: 100vh; z-index: 10; }
+.chaosBox { border: 1px solid #111; background-size: cover; filter: brightness(0.2); transition: 0.3s; }
+#secret { position: fixed; width: 100px; height: 100px; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 20; opacity: 0; }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div id="alert">
+    <h1 style="font-size: 50px;">BREACH DETECTED</h1>
+    <p id="trace">TRACE_ROUTE: INITIALIZING...</p>
+    <div class="loading-bar"><div id="progress"></div></div>
+    <p>GATHERING SYSTEM DETAILS: <span id="percent">0</span>%</p>
+</div>
+
+<div id="chaos"></div>
+<div id="secret"></div>
+
+<div id="reader">
+    <button onclick="closeReader()" style="float:right">CLOSE [X]</button>
+    <h2 id="readerTitle" style="color:var(--neon)">FILE_VIEW</h2>
+    <div id="readerContent"></div>
+</div>
+
+<div id="login">
+    <div class="login-card">
+        <h1>AUTH_LOGIN</h1>
+        <div class="input-group"><input id="u" placeholder="IDENTITY"></div>
+        <div class="input-group">
+            <input id="p" type="password" placeholder="PASSWORD">
+            <span class="eye-btn" onclick="togglePass()">👁️</span>
+        </div>
+        <button onclick="login()" style="width:100%">INITIALIZE</button>
+    </div>
+</div>
+
+<div id="vault">
+    <div style="display:flex; justify-content:space-between; align-items:flex-end;">
+        <div>
+            <h1 id="welcomeHeader" style="margin:0; letter-spacing:2px;">WELCOME</h1>
+            <div style="font-size: 10px; margin-top:5px;">STORAGE UTILIZATION:</div>
+            <div class="storage-box"><div id="storageFill"></div></div>
+        </div>
+        <button class="red" onclick="logout()">LOGOUT</button>
+    </div>
+    <div class="vaultGrid" id="mainGrid"></div>
+</div>
+
+<div id="folderPage">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 2px solid var(--neon);">
+        <h1 id="fTitle">DIRECTORY</h1>
+        <div id="fNav"></div>
+    </div>
+    <div id="inputForm" style="display:none; padding:20px; border:1px dashed var(--neon); margin:20px 0;"></div>
+    <div class="vaultGrid" id="contentList"></div>
+</div>
+
+<input type="file" id="fileInput" style="display:none;" onchange="handleImport(this)">
+
+<script>
+const USERS = { "GOD MODE": "OBEY MASTER", "JAZEEM": "Jazeem@123", "FAIZ": "FaizPachu@07" };
+let currentUser = "";
+let activeFolder = "";
+let currentPath = "";
+let dummyIP = "102.16." + Math.floor(Math.random()*255) + "." + Math.floor(Math.random()*255);
+
+/* --- SECURITY & LOGS --- */
+function triggerTerror(reason) {
+    const alertBox = document.getElementById("alert");
+    const bar = document.getElementById("progress");
+    const pct = document.getElementById("percent");
+    alertBox.style.display = "flex";
+    let p = 0;
+    let t = setInterval(() => {
+        p += 1;
+        bar.style.width = p + "%";
+        pct.innerText = p;
+        document.getElementById("trace").innerText = `TRACE: ${dummyIP} | AGENT: ${navigator.platform}`;
+        if(p >= 100) { clearInterval(t); setTimeout(()=> alertBox.style.display="none", 2000); }
+    }, 40);
+    saveLog("BREACH_ATTEMPT", `Reason: ${reason} | IP: ${dummyIP}`);
+}
+
+function saveLog(event, details) {
+    let logs = JSON.parse(localStorage.getItem("SENTINEL_LOGS") || "[]");
+    logs.push({ 
+        user: currentUser || "INTRUDER", 
+        event, 
+        details, 
+        time: new Date().toLocaleString(), // Fixed: Real-time entry
+        ip: dummyIP,
+        platform: navigator.platform
+    });
+    localStorage.setItem("SENTINEL_LOGS", JSON.stringify(logs));
+}
+
+function togglePass() {
+    let p = document.getElementById("p");
+    p.type = p.type === "password" ? "text" : "password";
+}
+
+/* --- AUTH --- */
+function login() {
+    let u = document.getElementById("u").value, p = document.getElementById("p").value;
+    if (USERS[u] === p) {
+        currentUser = u;
+        saveLog("LOGIN_SUCCESS", `User session started from ${dummyIP}`);
+        document.getElementById("login").style.display = "none";
+        document.getElementById("vault").style.display = "block";
+        
+        // Dynamic Welcome Message
+        const head = document.getElementById("welcomeHeader");
+        if(u === "GOD MODE") head.innerText = "YOO MASTER FINALLY YOU CAME FOR ME";
+        else head.innerText = "WELCOME " + u;
+
+        updateStorage();
+        loadGrid();
+    } else { triggerTerror("INVALID_CREDENTIALS: " + u); }
+}
+
+document.addEventListener("keydown", (e) => {
+    if(e.key === "Enter" && document.getElementById("login").style.display !== "none") login();
+});
+
+function logout() {
+    saveLog("LOGOUT", "User terminated session");
+    currentUser = "";
+    document.getElementById("vault").style.display = "none";
+    document.getElementById("folderPage").style.display = "none";
+    document.getElementById("login").style.display = "flex";
+}
+
+/* --- STORAGE METER --- */
+function updateStorage() {
+    let total = JSON.stringify(localStorage).length;
+    let limit = 5000000; // 5MB approx
+    let percent = (total / limit) * 100;
+    document.getElementById("storageFill").style.width = Math.min(percent + 2, 100) + "%";
+}
+
+/* --- VAULT ENGINE --- */
+function loadGrid() {
+    const grid = document.getElementById("mainGrid");
+    grid.innerHTML = "";
+    const cats = ["Notes", "Photos", "Videos", "PDFs", "IDs & Passwords", "Other"];
+    if (currentUser === "GOD MODE") { cats.push("LOG INFO"); cats.push("CORE EDITOR"); }
+    cats.forEach(c => {
+        let box = document.createElement("div");
+        box.className = "bigSquare";
+        box.innerHTML = `<h3>${c}</h3>`;
+        box.onclick = () => { currentPath = ""; openFolder(c); };
+        grid.appendChild(box);
+    });
+}
+
+function openFolder(name) {
+    activeFolder = name;
+    document.getElementById("fTitle").innerText = currentPath ? `${name} > ${currentPath}` : name;
+    document.getElementById("vault").style.display = "none";
+    document.getElementById("folderPage").style.display = "block";
+    document.getElementById("inputForm").style.display = "none";
+    
+    const nav = document.getElementById("fNav");
+    nav.innerHTML = `<button onclick="closeFolder()">BACK</button>`;
+
+    if (name === "CORE EDITOR") {
+        renderEditor();
+    } else if (name === "LOG INFO") {
+        nav.innerHTML += `<button class="red" onclick="clearLogs()">PURGE</button>`;
+        renderLogs();
+    } else {
+        nav.innerHTML += `<button onclick="showFolderForm()">＋ FOLDER</button>`;
+        if (name === "Notes") nav.innerHTML += `<button onclick="showNoteForm()">＋ NOTE</button>`;
+        else if (name === "IDs & Passwords") nav.innerHTML += `<button onclick="showIDForm()">＋ ID</button>`;
+        else nav.innerHTML += `<button onclick="document.getElementById('fileInput').click()">IMPORT</button>`;
+        renderItems();
+    }
+}
+
+function renderItems() {
+    const list = document.getElementById("contentList");
+    list.innerHTML = "";
+    let key = currentUser + "_" + activeFolder + (currentPath ? "_" + currentPath : "");
+    let data = JSON.parse(localStorage.getItem(key) || "[]");
+
+    data.reverse().forEach((item, i) => {
+        let card = document.createElement("div");
+        card.className = "bigSquare"; // Fixed: Data is now SQUARE
+        card.innerHTML = `<div style="font-size:12px; font-weight:bold;">${item.isDir ? '📁' : '📄'}<br>${item.title}</div>`;
+        card.innerHTML += `<button class="del-btn" onclick="deleteItem(${i}); event.stopPropagation();">DELETE</button>`;
+        card.onclick = () => {
+            if(item.isDir) { currentPath = item.title; openFolder(activeFolder); }
+            else { viewFile(item); }
+        };
+        list.appendChild(card);
+    });
+}
+
+function renderLogs() {
+    const list = document.getElementById("contentList");
+    list.style.display = "block"; // Logs need list view for readability
+    list.innerHTML = "";
+    let data = JSON.parse(localStorage.getItem("SENTINEL_LOGS") || "[]");
+    data.reverse().forEach(log => {
+        let div = document.createElement("div");
+        div.style.borderBottom = "1px solid #222";
+        div.style.padding = "10px";
+        div.style.fontSize = "11px";
+        div.innerHTML = `<span style="color:red">[${log.time}]</span> <strong>${log.user}</strong> - ${log.event}<br>IP: ${log.ip} | ${log.details}`;
+        list.appendChild(div);
+    });
+}
+
+function viewFile(item) {
+    document.getElementById("reader").style.display = "block";
+    document.getElementById("readerTitle").innerText = item.title;
+    const content = document.getElementById("readerContent");
+    content.innerHTML = "";
+    if (activeFolder === "Photos" && item.content) content.innerHTML = `<img src="${item.content}">`;
+    else if (activeFolder === "Videos" && item.content) content.innerHTML = `<video src="${item.content}" controls autoplay></video>`;
+    else if (item.content) content.innerText = item.content;
+    else if (item.user) content.innerText = `ID: ${item.user}\nPASS: ${item.pass}`;
+}
+
+function closeReader() { document.getElementById("reader").style.display = "none"; }
+
+function handleImport(input) {
+    const file = input.files[0], r = new FileReader();
+    r.onload = (e) => {
+        let key = currentUser + "_" + activeFolder + (currentPath ? "_" + currentPath : "");
+        let data = JSON.parse(localStorage.getItem(key) || "[]");
+        data.push({ title: file.name, content: e.target.result, isFile: true });
+        localStorage.setItem(key, JSON.stringify(data));
+        updateStorage();
+        renderItems();
+    };
+    r.readAsDataURL(file);
+}
+
+function renderEditor() {
+    const list = document.getElementById("contentList");
+    list.style.display = "block";
+    list.innerHTML = `<h3>DNA_REWRITE</h3><textarea id="codeArea"></textarea><br><button onclick="saveCore()">UPDATE CORE</button>`;
+    document.getElementById("codeArea").value = document.documentElement.innerHTML;
+}
+
+function saveCore() {
+    if(confirm("REWRITE CORE?")) {
+        document.open(); document.write(document.getElementById("codeArea").value); document.close();
+    }
+}
+
+function showFolderForm() {
+    document.getElementById("inputForm").style.display = "block";
+    document.getElementById("inputForm").innerHTML = `<input id="fn" placeholder="FOLDER_NAME"><button onclick="saveItem('dir')">SAVE</button>`;
+}
+function showNoteForm() {
+    document.getElementById("inputForm").style.display = "block";
+    document.getElementById("inputForm").innerHTML = `<input id="nt" placeholder="TITLE"><textarea id="nc" style="width:100%;height:100px;background:#000;color:white;border:1px solid var(--neon);"></textarea><button onclick="saveItem('note')">SAVE</button>`;
+}
+function showIDForm() {
+    document.getElementById("inputForm").style.display = "block";
+    document.getElementById("inputForm").innerHTML = `<input id="ia" placeholder="SITE"><input id="iu" placeholder="USER"><input id="ip" placeholder="PASS"><button onclick="saveItem('id')">SAVE</button>`;
+}
+
+function saveItem(type) {
+    let key = currentUser + "_" + activeFolder + (currentPath ? "_" + currentPath : "");
+    let data = JSON.parse(localStorage.getItem(key) || "[]"), obj = {};
+    if(type === 'dir') obj = { title: document.getElementById("fn").value, isDir: true };
+    else if(type === 'note') obj = { title: document.getElementById("nt").value, content: document.getElementById("nc").value };
+    else obj = { title: document.getElementById("ia").value, user: document.getElementById("iu").value, pass: document.getElementById("ip").value };
+    data.push(obj);
+    localStorage.setItem(key, JSON.stringify(data));
+    document.getElementById("inputForm").style.display = "none";
+    updateStorage();
+    renderItems();
+}
+
+function deleteItem(i) {
+    let key = currentUser + "_" + activeFolder + (currentPath ? "_" + currentPath : "");
+    let data = JSON.parse(localStorage.getItem(key));
+    data.splice(data.length - 1 - i, 1);
+    localStorage.setItem(key, JSON.stringify(data));
+    updateStorage();
+    renderItems();
+}
+
+function closeFolder() {
+    const list = document.getElementById("contentList");
+    list.style.display = "grid"; 
+    if(currentPath) { currentPath = ""; openFolder(activeFolder); }
+    else { document.getElementById("folderPage").style.display = "none"; document.getElementById("vault").style.display = "block"; }
+}
+
+function clearLogs() { localStorage.setItem("SENTINEL_LOGS", "[]"); renderLogs(); }
+
+/* --- BYPASS --- */
+let c = 0;
+document.getElementById("secret").onclick = () => {
+    if(++c === 3) {
+        let k = prompt("PASS:");
+        if(k === "THE OG IS HERE") { document.getElementById("chaos").style.display = "none"; document.getElementById("login").style.display = "flex"; }
+        c = 0;
+    }
+};
+
+const chaos = document.getElementById("chaos");
+for(let i=0; i<36; i++) {
+    let d = document.createElement("div");
+    d.className = "chaosBox";
+    d.style.backgroundImage = `url('https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=400')`;
+    d.onclick = () => triggerTerror("TRAP_ACTIVATE_NODE_" + i);
+    chaos.appendChild(d);
+}
+</script>
+</body>
+</html>
